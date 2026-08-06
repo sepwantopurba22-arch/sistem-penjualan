@@ -14,7 +14,13 @@ class Distributor extends Model
         'name',
         'phone',
         'address',
+        'company_name',
         'created_by',
         'updated_by',
     ];
+
+    public function products()
+    {
+        return $this->hasMany(Product::class);
+    }
 }

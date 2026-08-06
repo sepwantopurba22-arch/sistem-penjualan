@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\Distributor;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -23,8 +24,8 @@ class ProductController extends Controller
      */
     public function create()
     {
-        //create
-        return view('products.create');
+        $distributors = Distributor::latest()->get();
+        return view('products.create', compact('distributors'));
     }
 
     /**
@@ -39,6 +40,7 @@ class ProductController extends Controller
         'purchase_price' => 'required|numeric',
         'selling_price' => 'required|numeric',
         'stock' => 'required|numeric',
+        'distributor_id' => 'required|exists:distributors,id',
         'barcode' => 'nullable|string|max:50|unique:products,barcode',
     ]);
 
@@ -62,8 +64,8 @@ class ProductController extends Controller
      */
     public function edit(Product $product)
     {
-        //edit
-         return view('products.edit', compact('product'));
+        $distributors = Distributor::latest()->get();
+        return view('products.edit', compact('product', 'distributors'));
     }
 
     /**
@@ -79,8 +81,11 @@ class ProductController extends Controller
         'selling_price' => 'required|numeric',
         'stock' => 'required|numeric',
         'barcode' => 'nullable|string|max:50|unique:products,barcode,' . $product->id,
+        'distributor_id' => 'required|exists:distributors,id',
     ]);
 
+
+    
     $product->update($request->all());
 
     return redirect()

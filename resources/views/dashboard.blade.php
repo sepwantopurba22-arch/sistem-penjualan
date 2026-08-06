@@ -3,7 +3,12 @@
 @section('content')
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Dashboard</h2>
+    <div class="d-flex align-item-center rounded p-3"
+    style="background-color: rgb(130, 79, 224);">
+  <img src="{{ asset('images/logo.jpg') }}" alt="LOGO" 
+             width="80" height="80" class="me-3">
+    <h2 class="mb-0 text-white">Sistem Penjualan</h2>
+</div>
     <form action="{{ route('admin.logout') }}" method="POST">
         @csrf
         <button type="submit" class="btn btn-outline-danger">
@@ -31,10 +36,14 @@
         <div class="card text-bg-primary h-100">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <h6 class="card-title mb-1">Selamat Datang</h6>
-                        <p class="card-text mb-0 fs-5">{{ auth()->user()->name }}</p>
-                        <small class="opacity-75">
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="{{ auth()->user()->photo ? asset('storage/' . auth()->user()->photo) : 'https://ui-avatars.com/api/?name=' . urlencode(auth()->user()->name) . '&background=fff&color=0d6efd&size=64' }}"
+                            class="rounded-circle border border-2 border-white"
+                            width="64" height="64" style="object-fit: cover;">
+                        <div>
+                            <h6 class="card-title mb-1">Selamat Datang</h6>
+                            <p class="card-text mb-0 fs-5">{{ auth()->user()->name }}</p>
+                            <small class="opacity-75">
                             @if (auth()->user()->isSuperAdmin())
                                 Super Admin
                             @elseif (auth()->user()->isAdminPenjualan())
@@ -43,8 +52,8 @@
                                 Admin Produk
                             @endif
                         </small>
+                        </div>
                     </div>
-                    <i class="bi bi-person-circle fs-1 opacity-50"></i>
                 </div>
             </div>
         </div>
@@ -195,7 +204,7 @@
                             @foreach ($recentOrders as $order)
                                 <tr>
                                     <td>{{ $order->user->name ?? '-' }}</td>
-                                    <td>{{ $order->product->name ?? '-' }}</td>
+                                    <td>{{ $order->product_name ?? '-' }}</td>
                                     <td class="text-center">{{ $order->qty }}</td>
                                     <td class="text-end">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
                                     <td class="text-center">

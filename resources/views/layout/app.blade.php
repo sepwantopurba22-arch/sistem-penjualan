@@ -88,7 +88,7 @@
                     <ul class="dropdown-menu">
                         <li><h6 class="dropdown-header">Pemesanan</h6></li>
                         <li><a class="dropdown-item {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}" href="{{ route('admin.transactions.index') }}">
-                            <i class="bi bi-cart-check"></i> Konfirmasi Pesanan
+                            <i class="bi bi-receipt-cutoff"></i> Laporan Transaksi
                         </a></li>
                         <li><a class="dropdown-item {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}" href="{{ route('admin.orders.index') }}">
                             <i class="bi bi-bag"></i> Pesanan Manual
@@ -153,8 +153,18 @@
 
             <ul class="navbar-nav ms-auto">
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle d-flex align-items-center gap-1" href="#" role="button" data-bs-toggle="dropdown">
-                        <i class="bi bi-person-circle fs-5"></i>
+                    <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown">
+                        @if (auth()->user()->photo)
+                            <img src="{{ asset('storage/' . auth()->user()->photo) }}"
+                                alt="Foto Profil"
+                                class="rounded-circle"
+                                width="32" height="32" style="object-fit: cover;">
+                        @else
+                            <img src="https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name) }}&background=0d6efd&color=fff&size=32"
+                                alt="Foto Profil"
+                                class="rounded-circle"
+                                width="32" height="32">
+                        @endif
                         <span>{{ auth()->user()->name ?? '' }}</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
@@ -199,6 +209,8 @@
     @yield('content')
 
 </div>
+
+@include('layout.footer')
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 

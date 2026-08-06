@@ -15,20 +15,20 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => 'required|email',
+            'username' => 'required',
             'password' => 'required',
         ]);
 
-        $user = \App\Models\User::where('email', $credentials['email'])->first();
+        $user = \App\Models\User::where('username', $credentials['username'])->first();
 
-        if ($user && in_array($user->role, ['admin', 'admin_penjualan', 'admin_produk']) && Auth::attempt($credentials, $request->boolean('remember'))) {
+        if ($user && in_array($user->role, ['admin', 'admin_penjualan', 'admin_produk']) && Auth::attempt(['username' => $credentials['username'], 'password' => $credentials['password']], $request->boolean('remember'))) {
             $request->session()->regenerate();
             return redirect()->route('admin.dashboard');
         }
 
         return back()
-            ->withErrors(['email' => 'Email atau password salah'])
-            ->onlyInput('email');
+            ->withErrors(['username' => 'Username atau password salah'])
+            ->onlyInput('username');
     }
 
     public function dashboard()

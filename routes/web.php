@@ -21,6 +21,7 @@ use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\FinancialReportController;
 use App\Http\Controllers\ProductReportController;
 use App\Http\Controllers\AdminPosController;
+use App\Http\Controllers\QrisPaymentController;
 
 // ===================== GUEST ROUTES =====================
 
@@ -61,13 +62,18 @@ Route::middleware(['auth', 'role:admin|admin_penjualan|admin_produk'])->prefix('
 
     // ===== PENJUALAN (transactions, orders, payments) =====
     Route::middleware('role:admin|admin_penjualan')->group(function () {
-        Route::prefix('/pos')->name('pos.')->group(function () {
+            Route::prefix('/pos')->name('pos.')->group(function () {
             Route::get('/create', [AdminPosController::class, 'create'])->name('create');
             Route::post('/', [AdminPosController::class, 'store'])->name('store');
             Route::post('/scan-barcode', [AdminPosController::class, 'scanBarcode'])->name('scanBarcode');
             Route::get('/{transaction}', [AdminPosController::class, 'show'])->name('show');
             Route::get('/{transaction}/receipt', [AdminPosController::class, 'receipt'])->name('receipt');
         });
+
+        // QRIS Payment Routes
+        Route::get('/qris/{transaction}', [QrisPaymentController::class, 'show'])->name('qris.show');
+        Route::get('/qris/{transaction}/status', [QrisPaymentController::class, 'checkStatus'])->name('qris.status');
+        Route::post('/qris/{transaction}/simulate-paid', [QrisPaymentController::class, 'simulatePaid'])->name('qris.simulatePaid');
 
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
@@ -76,7 +82,7 @@ Route::middleware(['auth', 'role:admin|admin_penjualan|admin_produk'])->prefix('
         Route::patch('/orders/{order}/confirm', [OrderController::class, 'confirm'])->name('orders.confirm');
         Route::patch('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
         Route::get('/orders/{order}/payment', [OrderController::class, 'payment'])->name('orders.payment');
-        Route::post('/orders/{order}/payment/qris', [OrderController::class, 'processQris'])->name('orders.processQris');
+        Route::post('/orders/{order}/payment/process', [OrderController::class, 'processPayment'])->name('orders.processPayment');
 
         Route::prefix('/payments')->name('payments.')->group(function () {
             Route::get('/', [AdminPaymentController::class, 'index'])->name('index');
@@ -96,6 +102,11 @@ Route::middleware(['auth', 'role:admin|admin_penjualan|admin_produk'])->prefix('
     // ===== PRODUK (products, distributors, suppliers, members, stock in) =====
     Route::middleware('role:admin|admin_produk')->group(function () {
         Route::get('/products/report', [ProductReportController::class, 'index'])->name('products.report');
+        Route::get('/products/report/all', [ProductReportController::class, 'all'])->name('products.report.all');
+        Route::get('/products/report/daily/pdf', [ProductReportController::class, 'exportDailyPdf'])->name('products.report.daily.pdf');
+        Route::get('/products/report/daily/excel', [ProductReportController::class, 'exportDailyExcel'])->name('products.report.daily.excel');
+        Route::get('/products/report/all/pdf', [ProductReportController::class, 'exportAllPdf'])->name('products.report.all.pdf');
+        Route::get('/products/report/all/excel', [ProductReportController::class, 'exportAllExcel'])->name('products.report.all.excel');
         Route::resource('products', ProductController::class);
         Route::resource('distributors', DistributorController::class);
         Route::resource('suppliers', SupplierController::class);
@@ -112,6 +123,7 @@ Route::middleware(['auth', 'role:admin|admin_penjualan|admin_produk'])->prefix('
             Route::get('/{user}/edit', [UserController::class, 'edit'])->name('edit');
             Route::put('/{user}', [UserController::class, 'update'])->name('update');
             Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+            Route::patch('/{user}/reset-password', [UserController::class, 'resetPassword'])->name('resetPassword');
         });
     });
 });

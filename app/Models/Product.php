@@ -13,6 +13,7 @@ class Product extends Model
     protected $fillable = [
         'barcode',
         'category_id',
+        'distributor_id',
         'name',
         'unit',
         'purchase_price',
@@ -25,6 +26,11 @@ class Product extends Model
     public function category()
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function distributor()
+    {
+        return $this->belongsTo(Distributor::class);
     }
 
     public function orders()
@@ -46,4 +52,6 @@ class Product extends Model
     {
         return $this->hasMany(MemberSale::class);
     }
+
+
 }

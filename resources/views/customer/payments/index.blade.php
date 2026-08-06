@@ -42,7 +42,7 @@
                     <tbody>
                         @foreach ($canPay as $order)
                             <tr>
-                                <td>{{ $order->product->name ?? '-' }}</td>
+                                <td>{{ $order->product_name ?? '-' }}</td>
                                 <td class="text-center">{{ $order->qty }}</td>
                                 <td class="text-end fw-bold">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
                                 <td class="text-center">{{ $order->created_at->format('d/m/Y') }}</td>
@@ -71,7 +71,8 @@
                     <thead class="table-success">
                         <tr>
                             <th class="text-center" width="50">No</th>
-                            <th>Produk</th>
+                            <th>Rincian Produk</th>
+                            <th class="text-end">Total Pesanan</th>
                             <th class="text-end">Jumlah Bayar</th>
                             <th class="text-center">Metode</th>
                             <th class="text-center">Status</th>
@@ -81,24 +82,48 @@
                     </thead>
                     <tbody>
                         @foreach ($payments as $payment)
+                            @php
+                                if ($payment->order) {
+                                    $items = collect([$payment->order]);
+                                    $orderTotal = $payment->order->total;
+                                    $receiptRoute = route('customer.payments.receipt', $payment);
+                                } elseif ($payment->transaction) {
+                                    $items = $payment->transaction->orders;
+                                    $orderTotal = $payment->transaction->total;
+                                    $receiptRoute = route('customer.transactions.receipt', $payment->transaction);
+                                } else {
+                                    $items = collect();
+                                    $orderTotal = 0;
+                                    $receiptRoute = '#';
+                                }
+                            @endphp
                             <tr>
                                 <td class="text-center">{{ $loop->iteration }}</td>
-                                <td>{{ $payment->order->product->name ?? '-' }}</td>
-                                <td class="text-end fw-bold">Rp {{ number_format($payment->amount, 0, ',', '.') }}</td>
-                                <td class="text-center">
+                                <td>
+                                    @foreach ($items as $item)
+                                        <div class="{{ !$loop->last ? 'mb-1 pb-1 border-bottom' : '' }}">
+                                            <strong>{{ $item->product_name ?? $item->product->name ?? '-' }}</strong>
+                                            <br>
+                                            <small class="text-muted">{{ $item->qty }} x Rp {{ number_format($item->price, 0, ',', '.') }} = <span class="fw-bold">Rp {{ number_format($item->total, 0, ',', '.') }}</span></small>
+                                        </div>
+                                    @endforeach
+                                </td>
+                                <td class="text-end fw-bold align-middle">Rp {{ number_format($orderTotal, 0, ',', '.') }}</td>
+                                <td class="text-end fw-bold align-middle">Rp {{ number_format($payment->amount, 0, ',', '.') }}</td>
+                                <td class="text-center align-middle">
                                     @if ($payment->payment_method === 'transfer')
                                         <span class="badge bg-info">Transfer</span>
                                     @else
                                         <span class="badge bg-secondary">Tunai</span>
                                     @endif
                                 </td>
-                                <td class="text-center">
+                                <td class="text-center align-middle">
                                     @if ($payment->status === 'pending')
                                         <span class="badge bg-warning text-dark">Menunggu Verifikasi</span>
                                     @elseif ($payment->status === 'verified')
                                         <span class="badge bg-success">Terverifikasi</span>
                                     <br>
-                                    <a href="{{ route('customer.payments.receipt', $payment) }}" target="_blank" class="btn btn-sm btn-outline-info mt-1">
+                                    <a href="{{ $receiptRoute }}" target="_blank" class="btn btn-sm btn-outline-info mt-1">
                                         <i class="bi bi-printer"></i> Cetak Kwitansi
                                     </a>
                                 @else
@@ -113,8 +138,8 @@
                                         @endif
                                     @endif
                                 </td>
-                                <td class="text-center">{{ $payment->created_at->format('d/m/Y H:i') }}</td>
-                                <td class="text-center">
+                                <td class="text-center align-middle">{{ $payment->created_at->format('d/m/Y H:i') }}</td>
+                                <td class="text-center align-middle">
                                     @if ($payment->proof)
                                         <a href="{{ asset('storage/' . $payment->proof) }}" target="_blank" class="btn btn-sm btn-outline-primary">
                                             <i class="bi bi-eye"></i> Lihat

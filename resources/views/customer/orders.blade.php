@@ -45,7 +45,7 @@
                     @forelse ($orders as $order)
                         <tr>
                             <td class="text-center">{{ $loop->iteration }}</td>
-                            <td>{{ $order->product->name ?? 'Produk dihapus' }}</td>
+                            <td>{{ $order->product_name ?? 'Produk dihapus' }}</td>
                             <td class="text-center">{{ $order->qty }}</td>
                             <td class="text-end">Rp {{ number_format($order->price, 0, ',', '.') }}</td>
                             <td class="text-end fw-bold">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
@@ -115,7 +115,7 @@
                                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                         </div>
                                         <div class="modal-body">
-                                            <p class="mb-1">Pesanan: <strong>{{ $order->product->name ?? '-' }}</strong></p>
+                                            <p class="mb-1">Pesanan: <strong>{{ $order->product_name ?? '-' }}</strong></p>
                                             <hr>
                                             <p class="mb-0">{{ $order->notes }}</p>
                                         </div>

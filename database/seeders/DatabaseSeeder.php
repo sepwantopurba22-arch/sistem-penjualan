@@ -14,32 +14,36 @@ class DatabaseSeeder extends Seeder
     {
         User::factory()->create([
             'name' => 'Super Admin',
-            'email' => 'admin@example.com',
+            'username' => 'user_1',
             'password' => 'admin1234',
             'role' => 'admin',
         ]);
 
         User::factory()->create([
             'name' => 'Admin Penjualan',
-            'email' => 'penjualan@example.com',
+            'username' => 'user_3',
             'password' => 'admin1234',
             'role' => 'admin_penjualan',
         ]);
 
         User::factory()->create([
             'name' => 'Admin Produk',
-            'email' => 'produk@example.com',
+            'username' => 'user_4',
             'password' => 'admin1234',
             'role' => 'admin_produk',
         ]);
 
         User::factory()->create([
             'name' => 'Pelanggan',
-            'email' => 'pelanggan@example.com',
+            'username' => 'user_2',
             'password' => 'customer1234',
             'role' => 'customer',
         ]);
 
-        $this->call(BankAccountSeeder::class);
+        $this->call([
+            CategorySeeder::class,
+            DistributorSeeder::class,
+            ProductSeeder::class,
+        ]);
     }
 }

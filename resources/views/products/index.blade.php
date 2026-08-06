@@ -21,12 +21,13 @@
         <i class="bi bi-check-circle-fill me-2"></i>
         <div>{{ session('success') }}</div>
     </div>
+    
 @endif
 
 <div class="card shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover mb-0">
+            <table class="table table-bordered table-hover mb-0">
                 <thead class="table-primary">
                     <tr>
                         <th class="text-center" width="50">No</th>
@@ -37,6 +38,7 @@
                         <th class="text-end">Harga Jual</th>
                         <th class="text-center">Stok</th>
                         <th>Dibuat Oleh</th>
+                        <th>Distributor</th>
                         <th class="text-center" width="160">Aksi</th>
                     </tr>
                 </thead>
@@ -59,6 +61,7 @@
                                 @endif
                             </td>
                             <td>{{ $product->creator->name ?? '-' }}</td>
+                            <td>{{ $product->distributor->name ?? '-' }}</td>
                             <td class="text-center">
                                 <a href="{{ route('admin.products.edit', $product->id) }}"
                                     class="btn btn-warning btn-sm">

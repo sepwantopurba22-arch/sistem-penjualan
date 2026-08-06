@@ -6,6 +6,7 @@ use App\Traits\ActivityLogger;
 use App\Traits\CreatedByTrait;
 use Illuminate\Database\Eloquent\Model;
 
+
 class StockIn extends Model
 {
     use CreatedByTrait, ActivityLogger;

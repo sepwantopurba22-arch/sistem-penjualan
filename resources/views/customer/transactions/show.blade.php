@@ -69,7 +69,7 @@
                 @foreach ($transaction->orders as $i => $order)
                     <tr>
                         <td class="text-center">{{ $i + 1 }}</td>
-                        <td>{{ $order->product->name ?? '-' }}</td>
+                        <td>{{ $order->product_name ?? '-' }}</td>
                         <td class="text-center">{{ $order->qty }}</td>
                         <td class="text-end">Rp {{ number_format($order->price, 0, ',', '.') }}</td>
                         <td class="text-end fw-bold">Rp {{ number_format($order->total, 0, ',', '.') }}</td>

@@ -58,7 +58,7 @@
                     @if ($errors->any())
                         <div class="alert alert-danger d-flex align-items-center" role="alert">
                             <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                            <div>{{ $errors->first('email') }}</div>
+                            <div>{{ $errors->first('username') }}</div>
                         </div>
                     @endif
 
@@ -66,11 +66,11 @@
                         @csrf
 
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Email</label>
+                            <label class="form-label fw-semibold">Username</label>
                             <div class="input-group">
-                                <span class="input-group-text"><i class="bi bi-envelope-fill text-muted"></i></span>
-                                <input type="email" class="form-control" name="email"
-                                    value="{{ old('email') }}" placeholder="Masukkan email" required autofocus>
+                                <span class="input-group-text"><i class="bi bi-person-fill text-muted"></i></span>
+                                <input type="text" class="form-control" name="username"
+                                    value="{{ old('username') }}" placeholder="Masukkan username" required autofocus>
                             </div>
                         </div>
 

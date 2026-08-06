@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Transaction;
+use App\Services\QrisService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -56,8 +57,8 @@ class AdminPosController extends Controller
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.qty' => 'required|integer|min:1',
-            'metode_pembayaran' => 'required|in:edc,tunai',
-            'total_bayar' => 'required|numeric|min:0',
+            'metode_pembayaran' => 'required|in:edc,tunai,qris',
+            'total_bayar' => 'required_if:metode_pembayaran,tunai|nullable|numeric|min:0',
             'jenis_kartu' => 'required_if:metode_pembayaran,edc',
             'nomor_kartu' => 'required_if:metode_pembayaran,edc',
             'nama_pemilik_kartu' => 'required_if:metode_pembayaran,edc',
@@ -88,10 +89,10 @@ class AdminPosController extends Controller
                 ];
             }
 
-            $totalBayar = $request->total_bayar;
+            $totalBayar = $request->total_bayar ?? $totalHarga;
             $kembalian = $totalBayar - $totalHarga;
 
-            if ($kembalian < 0) {
+            if ($request->metode_pembayaran === 'tunai' && $kembalian < 0) {
                 return back()->with('error', 'Total bayar kurang dari total belanja');
             }
 
@@ -110,6 +111,7 @@ class AdminPosController extends Controller
                     'transaction_id' => $transaction->id,
                     'user_id' => auth()->id(),
                     'product_id' => $detail['product_id'],
+                    'product_name' => $detail['product_name'],
                     'qty' => $detail['qty'],
                     'price' => $detail['price'],
                     'total' => $detail['subtotal'],
@@ -121,12 +123,20 @@ class AdminPosController extends Controller
 
             $paymentData = [
                 'transaction_id' => $transaction->id,
-                'amount' => $totalBayar,
-                'payment_method' => $request->metode_pembayaran == 'edc' ? 'edc' : 'cash',
-                'status' => 'verified',
-                'verified_at' => now(),
-                'verified_by' => auth()->id(),
+                'amount' => $totalHarga,
+                'payment_method' => $request->metode_pembayaran,
             ];
+
+            if ($request->metode_pembayaran === 'qris') {
+                $qris = new QrisService();
+                $paymentData['status'] = 'pending';
+                $paymentData['qris_code'] = $qris->generatePayload($kodeTransaksi, $totalHarga);
+                $paymentData['qris_expires_at'] = now()->addSeconds($qris->getExpirySeconds());
+            } else {
+                $paymentData['status'] = 'verified';
+                $paymentData['verified_at'] = now();
+                $paymentData['verified_by'] = auth()->id();
+            }
 
             if ($request->metode_pembayaran == 'edc') {
                 $merchantId = 'EDC-' . strtoupper(substr($request->bank_edc, 0, 3)) . '-' . rand(100000, 999999);
@@ -145,6 +155,11 @@ class AdminPosController extends Controller
             Payment::create($paymentData);
 
             DB::commit();
+
+            if ($request->metode_pembayaran === 'qris') {
+                return redirect()->route('admin.qris.show', $transaction->id)
+                    ->with('success', 'Transaksi dibuat! Silakan scan QRIS untuk pembayaran.');
+            }
 
             return redirect()->route('admin.pos.show', $transaction->id)
                 ->with('success', 'Transaksi POS berhasil!');

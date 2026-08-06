@@ -16,6 +16,18 @@
     </div>
 @endif
 
+@if ($errors->any())
+    <div class="alert alert-danger" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <strong>Terjadi kesalahan validasi:</strong>
+        <ul class="mb-0 mt-1">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
 {{-- PDT Barcode Scanner --}}
 <div class="card border-primary mb-4">
     <div class="card-header bg-primary text-white d-flex align-items-center">
@@ -119,7 +131,7 @@
             <div class="card mb-3">
                 <div class="card-body">
                     <label class="fw-bold mb-2">Metode Pembayaran</label>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex gap-2 flex-wrap">
                         <div class="form-check form-check-inline">
                             <input class="form-check-input" type="radio" name="metode_pembayaran" id="metodeTunai" value="tunai" checked onchange="toggleMetode()">
                             <label class="form-check-label fw-medium" for="metodeTunai">Tunai</label>
@@ -127,6 +139,10 @@
                         <div class="form-check form-check-inline">
                             <input class="form-check-input" type="radio" name="metode_pembayaran" id="metodeEdc" value="edc" onchange="toggleMetode()">
                             <label class="form-check-label fw-medium" for="metodeEdc">EDC</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="metode_pembayaran" id="metodeQris" value="qris" onchange="toggleMetode()">
+                            <label class="form-check-label fw-medium" for="metodeQris">QRIS</label>
                         </div>
                     </div>
                 </div>
@@ -164,7 +180,11 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Nomor Kartu <span class="text-danger">*</span></label>
-                        <input type="text" name="nomor_kartu" class="form-control" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCardNumber(this)">
+                        <div class="input-group">
+                            <input type="text" name="nomor_kartu" id="nomorKartuInput" class="form-control" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCardNumber(this)">
+                            <span class="input-group-text" id="cardTypeBadge" style="display:none"></span>
+                        </div>
+                        <small class="text-muted" id="cardTypeHint"></small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Nama Pemilik Kartu <span class="text-danger">*</span></label>
@@ -188,6 +208,22 @@
                         <input type="hidden" name="total_bayar" id="totalBayarEdc">
                         <div class="form-control form-control-lg bg-light fw-bold fs-4" id="edcNominalDisplay">Rp 0</div>
                     </div>
+                </div>
+            </div>
+
+            {{-- Form QRIS --}}
+            <div id="formQris" class="card mb-3" style="display: none;">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-qr-code"></i> Pembayaran QRIS</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="bg-light rounded p-3 mb-2">
+                        <i class="bi bi-qr-code text-success" style="font-size: 3rem;"></i>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        QRIS akan dibuat secara otomatis setelah transaksi diproses.<br>
+                        Pelanggan cukup scan kode QR untuk membayar.
+                    </p>
                 </div>
             </div>
 
@@ -376,6 +412,7 @@
         const metode = document.querySelector('input[name="metode_pembayaran"]:checked').value;
         document.getElementById('formTunai').style.display = metode === 'tunai' ? 'block' : 'none';
         document.getElementById('formEdc').style.display = metode === 'edc' ? 'block' : 'none';
+        document.getElementById('formQris').style.display = metode === 'qris' ? 'block' : 'none';
     }
 
     function hitungKembalian() {
@@ -398,11 +435,109 @@
             formatted += value[i];
         }
         input.value = formatted;
+        detectCardType(value);
+    }
+
+    function detectCardType(number) {
+        var badge = document.getElementById('cardTypeBadge');
+        var hint = document.getElementById('cardTypeHint');
+        var select = document.querySelector('select[name="jenis_kartu"]');
+
+        if (number.length < 6) {
+            badge.style.display = 'none';
+            hint.textContent = '';
+            return;
+        }
+
+        var bin = number.substring(0, 6);
+        var firstDigit = number.charAt(0);
+        var firstTwo = parseInt(number.substring(0, 2));
+        var firstFour = parseInt(number.substring(0, 4));
+        var firstSix = parseInt(bin);
+
+        var cardInfo = { type: '', network: '', color: '' };
+
+        if (firstDigit === '4') {
+            cardInfo = { type: 'KREDIT', network: 'VISA', color: 'bg-primary' };
+        } else if (firstTwo >= 51 && firstTwo <= 55) {
+            cardInfo = { type: 'KREDIT', network: 'MASTERCARD', color: 'bg-warning text-dark' };
+        } else if (firstTwo >= 22 && firstTwo <= 27) {
+            cardInfo = { type: 'KREDIT', network: 'MASTERCARD', color: 'bg-warning text-dark' };
+        } else if (firstFour >= 5314 && firstFour <= 5316) {
+            cardInfo = { type: 'DEBIT', network: 'MASTERCARD DEBIT', color: 'bg-info' };
+        } else if (bin.startsWith('5399') || bin.startsWith('5431')) {
+            cardInfo = { type: 'KREDIT', network: 'BCA CARD', color: 'bg-danger' };
+        } else if (bin.startsWith('5132') || bin.startsWith('5265')) {
+            cardInfo = { type: 'DEBIT', network: 'BCA DEBIT', color: 'bg-danger bg-opacity-75' };
+        } else if (bin.startsWith('4075') || bin.startsWith('4374') || bin.startsWith('4697')) {
+            cardInfo = { type: 'KREDIT', network: 'BNI CARD', color: 'bg-success' };
+        } else if (bin.startsWith('4477') || bin.startsWith('4155')) {
+            cardInfo = { type: 'DEBIT', network: 'BNI DEBIT', color: 'bg-success bg-opacity-75' };
+        } else if (bin.startsWith('5294') || bin.startsWith('5311')) {
+            cardInfo = { type: 'KREDIT', network: 'BRI CARD', color: 'bg-primary bg-opacity-75' };
+        } else if (bin.startsWith('5219') || bin.startsWith('5268')) {
+            cardInfo = { type: 'DEBIT', network: 'BRI DEBIT', color: 'bg-secondary' };
+        } else if (bin.startsWith('4153') || bin.startsWith('4215')) {
+            cardInfo = { type: 'KREDIT', network: 'MANDIRI CARD', color: 'bg-info bg-opacity-75' };
+        } else if (bin.startsWith('5425') || bin.startsWith('5331')) {
+            cardInfo = { type: 'KREDIT', network: 'MANDIRI CARD', color: 'bg-info bg-opacity-75' };
+        } else if (bin.startsWith('4633') || bin.startsWith('4213')) {
+            cardInfo = { type: 'DEBIT', network: 'MANDIRI DEBIT', color: 'bg-dark' };
+        } else if (bin.startsWith('4242') || bin.startsWith('5123')) {
+            cardInfo = { type: 'KREDIT', network: 'CIMB NIAGA', color: 'bg-danger bg-opacity-50' };
+        } else if (bin.startsWith('4156') || bin.startsWith('4437')) {
+            cardInfo = { type: 'KREDIT', network: 'DANAMON', color: 'bg-secondary bg-opacity-75' };
+        } else if (bin.startsWith('4060') || bin.startsWith('5199')) {
+            cardInfo = { type: 'KREDIT', network: 'PERMATA', color: 'bg-dark bg-opacity-75' };
+        }
+
+        if (cardInfo.network) {
+            badge.textContent = cardInfo.network + ' (' + cardInfo.type + ')';
+            badge.className = 'input-group-text ' + cardInfo.color + ' text-white';
+            badge.style.display = '';
+            hint.textContent = 'Terdeteksi: Kartu ' + cardInfo.type + ' - ' + cardInfo.network;
+
+            var jenisOptions = {
+                'VISA': 'VISA',
+                'MASTERCARD': 'MASTERCARD',
+                'MASTERCARD DEBIT': 'MASTERCARD',
+                'BCA CARD': 'BCA',
+                'BCA DEBIT': 'BCA',
+                'BNI CARD': 'BNI',
+                'BNI DEBIT': 'BNI',
+                'BRI CARD': 'BRI',
+                'BRI DEBIT': 'BRI',
+                'MANDIRI CARD': 'MANDIRI',
+                'MANDIRI DEBIT': 'MANDIRI',
+                'CIMB NIAGA': 'CIMB',
+                'DANAMON': 'DANAMON',
+                'PERMATA': 'PERMATA',
+            };
+
+            var jenisValue = jenisOptions[cardInfo.network] || '';
+            if (jenisValue) {
+                select.value = jenisValue;
+            }
+        } else if (firstDigit === '3') {
+            badge.textContent = 'AMEX';
+            badge.className = 'input-group-text bg-success text-white';
+            badge.style.display = '';
+            hint.textContent = 'Terdeteksi: American Express';
+        } else if (firstDigit === '6') {
+            badge.textContent = 'UNIONPAY';
+            badge.className = 'input-group-text bg-danger text-white';
+            badge.style.display = '';
+            hint.textContent = 'Terdeteksi: UnionPay';
+        } else {
+            badge.style.display = 'none';
+            hint.textContent = '';
+        }
     }
 
     // ===== SUBMIT FORM =====
     document.getElementById('posForm').addEventListener('submit', function(e) {
         const metode = document.querySelector('input[name="metode_pembayaran"]:checked').value;
+        const form = this;
 
         if (cart.length === 0) {
             e.preventDefault();
@@ -418,7 +553,7 @@
                 alert('Jumlah tunai kurang dari total belanja (Rp ' + formatRupiah(totalHarga) + ')');
                 return;
             }
-        } else {
+        } else if (metode === 'edc') {
             document.getElementById('totalBayarEdc').value = totalHarga;
         }
 
@@ -427,13 +562,13 @@
             input.type = 'hidden';
             input.name = 'items[' + i + '][product_id]';
             input.value = item.product_id;
-            this.appendChild(input);
+            form.appendChild(input);
 
             input = document.createElement('input');
             input.type = 'hidden';
             input.name = 'items[' + i + '][qty]';
             input.value = item.qty;
-            this.appendChild(input);
+            form.appendChild(input);
         });
     });
 

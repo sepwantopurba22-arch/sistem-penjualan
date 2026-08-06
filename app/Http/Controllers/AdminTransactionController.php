@@ -8,18 +8,45 @@ use Illuminate\Http\Request;
 
 class AdminTransactionController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $transactions = Transaction::with('user', 'orders.product', 'payment')
-            ->latest()
-            ->get();
+        $query = Transaction::with('user', 'orders.product', 'payment');
 
-        return view('admin.transactions.index', compact('transactions'));
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->date_to);
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('payment_method')) {
+            $query->whereHas('payment', function ($q) use ($request) {
+                $q->where('payment_method', $request->payment_method);
+            });
+        }
+
+        $transactions = $query->latest()->get();
+
+        $summary = [
+            'total'         => $transactions->count(),
+            'total_amount'  => $transactions->where('status', '!=', 'cancelled')->sum('total'),
+            'pending'       => $transactions->where('status', 'pending')->count(),
+            'confirmed'     => $transactions->where('status', 'confirmed')->count(),
+            'cancelled'     => $transactions->where('status', 'cancelled')->count(),
+            'paid'          => $transactions->where('status', 'confirmed')->filter(fn($t) => $t->payment && $t->payment->status === 'verified')->count(),
+            'unpaid'        => $transactions->where('status', 'confirmed')->filter(fn($t) => !$t->payment || $t->payment->status !== 'verified')->count(),
+            'total_paid'    => $transactions->filter(fn($t) => $t->payment && $t->payment->status === 'verified')->sum('total'),
+            'total_unpaid'  => $transactions->where('status', 'confirmed')->filter(fn($t) => !$t->payment || $t->payment->status !== 'verified')->sum('total'),
+        ];
+
+        return view('admin.transactions.index', compact('transactions', 'summary'));
     }
 
     public function show(Transaction $transaction)
     {
-        $transaction->load('user', 'orders.product', 'payment.verifier');
+        $transaction->load('user', 'orders.product', 'payment.verifier', 'orders.product.distributor');
 
         return view('admin.transactions.show', compact('transaction'));
     }

@@ -9,7 +9,7 @@ class DistributorController extends Controller
 {
     public function index()
     {
-        $distributors = Distributor::with('creator')->latest()->get();
+        $distributors = Distributor::with('creator', 'products')->latest()->get();
 
         return view('distributors.index', compact('distributors'));
     }
@@ -24,7 +24,8 @@ class DistributorController extends Controller
         $request->validate([
             'name' => 'required',
             'phone' => 'required',
-            'address' => 'required'
+            'address' => 'required',
+            'company_name' => 'required'
         ]);
 
         Distributor::create($request->all());

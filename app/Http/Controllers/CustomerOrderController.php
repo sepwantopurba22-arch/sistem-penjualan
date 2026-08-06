@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Http\Request;
 
+
 class CustomerOrderController extends Controller
 {
     public function products()
@@ -30,6 +31,8 @@ class CustomerOrderController extends Controller
         Order::create([
             'user_id' => auth()->id(),
             'product_id' => $product->id,
+            'product_name' => $product->name,
+            'distributor_id' => $product->distributor_id,
             'qty' => $validated['qty'],
             'price' => $product->selling_price,
             'total' => $product->selling_price * $validated['qty'],

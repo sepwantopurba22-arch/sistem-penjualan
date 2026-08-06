@@ -30,7 +30,7 @@
                     <tbody>
                         @foreach ($transaction->orders as $order)
                             <tr>
-                                <td>{{ $order->product->name ?? '-' }}</td>
+                                <td>{{ $order->product_name ?? '-' }}</td>
                                 <td class="text-center">{{ $order->qty }}</td>
                                 <td class="text-end">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
                             </tr>

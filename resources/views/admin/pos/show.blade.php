@@ -23,7 +23,10 @@
                     </tr>
                     <tr>
                         <th>Kasir</th>
-                        <td>{{ $transaction->user->name }}</td>
+                        <td>
+                            <span class="badge bg-dark">{{ $transaction->user->user_code ?? '' }}</span>
+                            {{ $transaction->user->name }}
+                        </td>
                     </tr>
                     <tr>
                         <th>Tanggal</th>
@@ -38,6 +41,8 @@
                         <td>
                             @if($transaction->payment && $transaction->payment->payment_method == 'edc')
                                 <span class="badge bg-primary">EDC</span>
+                            @elseif($transaction->payment && $transaction->payment->payment_method == 'qris')
+                                <span class="badge bg-success">QRIS</span>
                             @else
                                 <span class="badge bg-secondary">Tunai</span>
                             @endif
@@ -84,7 +89,7 @@
                     @foreach($transaction->orders as $order)
                     <tr>
                         <td class="text-center">{{ $loop->iteration }}</td>
-                        <td>{{ $order->product->name ?? '-' }}</td>
+                        <td>{{ $order->product_name ?? '-' }}</td>
                         <td class="text-center">{{ $order->qty }}</td>
                         <td class="text-end">Rp {{ number_format($order->price, 0, ',', '.') }}</td>
                         <td class="text-end fw-bold">Rp {{ number_format($order->total, 0, ',', '.') }}</td>

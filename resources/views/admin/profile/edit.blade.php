@@ -54,6 +54,17 @@
                     </div>
 
                     <div class="mb-3">
+                        <label for="username" class="form-label">Username <span class="text-danger">*</span></label>
+                        <input type="text" name="username" id="username"
+                            class="form-control @error('username') is-invalid @enderror"
+                            value="{{ old('username', auth()->user()->username) }}" required>
+                        @error('username')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                        <div class="form-text">Username digunakan untuk login.</div>
+                    </div>
+
+                    <div class="mb-3">
                         <label for="store_name" class="form-label">Nama Toko</label>
                         <input type="text" name="store_name" id="store_name"
                             class="form-control @error('store_name') is-invalid @enderror"

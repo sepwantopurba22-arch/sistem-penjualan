@@ -14,27 +14,38 @@ class AuthController
         if ($request->isMethod('get')) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gunakan metode POST untuk login. Kirim email dan password dalam body JSON.',
+                'message' => 'Gunakan metode POST untuk login. Kirim email atau username dan password dalam body JSON.',
                 'usage' => [
                     'method' => 'POST',
                     'url' => '/api/login',
                     'headers' => ['Accept' => 'application/json', 'Content-Type' => 'application/json'],
-                    'body' => ['email' => 'user@example.com', 'password' => 'secret', 'device_name' => 'opsional'],
+                    'body' => ['email' => 'user@example.com', 'username' => 'user_1', 'password' => 'secret', 'device_name' => 'opsional'],
                 ],
             ]);
         }
 
         $validated = $request->validate([
-            'email' => 'required|email',
+            'email' => 'nullable|string|max:255',
+            'username' => 'nullable|string|max:255',
             'password' => 'required',
             'device_name' => 'nullable|string|max:255',
         ]);
 
-        $user = User::where('email', $validated['email'])->first();
+        $identifier = $validated['email'] ?? $validated['username'];
 
-        if (!$user || !Hash::check($validated['password'], $user->password)) {
+        if (! $identifier) {
             throw ValidationException::withMessages([
-                'email' => ['Email atau password salah.'],
+                'login' => ['Email atau username wajib diisi.'],
+            ]);
+        }
+
+        $user = User::where('username', $identifier)
+            ->orWhere('email', $identifier)
+            ->first();
+
+        if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'login' => ['Email, username, atau password salah.'],
             ]);
         }
 

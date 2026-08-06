@@ -3,46 +3,29 @@
 @section('content')
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Laporan Produk</h2>
-    <button onclick="window.print()" class="btn btn-outline-success">
-        <i class="bi bi-printer"></i> Cetak
-    </button>
-</div>
-
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="GET" action="{{ route('admin.products.report') }}" class="row g-3 align-items-end">
-            <div class="col-md-4">
-                <label for="start_date" class="form-label">Dari Tanggal</label>
-                <input type="date" name="start_date" id="start_date"
-                    class="form-control" value="{{ old('start_date', $startDate ?? '') }}">
-            </div>
-            <div class="col-md-4">
-                <label for="end_date" class="form-label">Sampai Tanggal</label>
-                <input type="date" name="end_date" id="end_date"
-                    class="form-control" value="{{ old('end_date', $endDate ?? '') }}">
-            </div>
-            <div class="col-md-4">
-                <button type="submit" class="btn btn-primary me-2">
-                    <i class="bi bi-funnel"></i> Filter
-                </button>
-                <a href="{{ route('admin.products.report') }}" class="btn btn-outline-secondary">
-                    <i class="bi bi-arrow-counterclockwise"></i> Reset
-                </a>
-            </div>
-        </form>
+    <h2>Laporan Keseluruhan Produk</h2>
+    <div class="d-flex gap-2">
+        <a href="{{ route('admin.products.report') }}" class="btn btn-outline-primary">
+            <i class="bi bi-calendar3"></i> Laporan Per Hari
+        </a>
+        <div class="dropdown">
+            <button class="btn btn-outline-success dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-download"></i> Export
+            </button>
+            <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{{ route('admin.products.report.all.pdf') }}">
+                    <i class="bi bi-file-earmark-pdf text-danger"></i> Export PDF
+                </a></li>
+                <li><a class="dropdown-item" href="{{ route('admin.products.report.all.excel') }}">
+                    <i class="bi bi-file-earmark-excel text-success"></i> Export Excel
+                </a></li>
+            </ul>
+        </div>
+        <button onclick="window.print()" class="btn btn-outline-secondary">
+            <i class="bi bi-printer"></i> Cetak
+        </button>
     </div>
 </div>
-
-@if ($startDate || $endDate)
-    <div class="alert alert-info mb-4">
-        <i class="bi bi-calendar-range me-2"></i>
-        Menampilkan data penjualan periode
-        <strong>{{ $startDate ? \Carbon\Carbon::parse($startDate)->format('d/m/Y') : 'Awal' }}</strong>
-        s/d
-        <strong>{{ $endDate ? \Carbon\Carbon::parse($endDate)->format('d/m/Y') : 'Sekarang' }}</strong>
-    </div>
-@endif
 
 <div class="row mb-4">
     <div class="col-md-3 mb-3">
@@ -79,8 +62,43 @@
     </div>
 </div>
 
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card h-100 border-success">
+            <div class="card-body">
+                <h6 class="card-title"><i class="bi bi-cash text-success"></i> Tunai</h6>
+                <p class="card-text fs-5 fw-bold mb-0">Rp {{ number_format($totalCash, 0, ',', '.') }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card h-100 border-primary">
+            <div class="card-body">
+                <h6 class="card-title"><i class="bi bi-bank text-primary"></i> Transfer</h6>
+                <p class="card-text fs-5 fw-bold mb-0">Rp {{ number_format($totalTransfer, 0, ',', '.') }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card h-100 border-info">
+            <div class="card-body">
+                <h6 class="card-title"><i class="bi bi-qr-code text-info"></i> QRIS</h6>
+                <p class="card-text fs-5 fw-bold mb-0">Rp {{ number_format($totalQris, 0, ',', '.') }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card h-100 border-warning">
+            <div class="card-body">
+                <h6 class="card-title"><i class="bi bi-credit-card text-warning"></i> EDC</h6>
+                <p class="card-text fs-5 fw-bold mb-0">Rp {{ number_format($totalEdc, 0, ',', '.') }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="card-header">
         <h5 class="mb-0">Data Produk</h5>
     </div>
     <div class="card-body p-0">
@@ -94,9 +112,12 @@
                         <th class="text-end">Harga Beli</th>
                         <th class="text-end">Harga Jual</th>
                         <th class="text-center">Stok</th>
-                        <th class="text-center">Terjual{{ $startDate || $endDate ? '*' : '' }}</th>
-                        <th class="text-end">Pendapatan{{ $startDate || $endDate ? '*' : '' }}</th>
-                        <th class="text-center">Ditambahkan</th>
+                        <th class="text-center">Terjual</th>
+                        <th class="text-end">Tunai</th>
+                        <th class="text-end">Transfer</th>
+                        <th class="text-end">QRIS</th>
+                        <th class="text-end">EDC</th>
+                        <th class="text-end">Total Pendapatan</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -115,12 +136,39 @@
                                     <span class="badge bg-secondary">0</span>
                                 @endif
                             </td>
-                            <td class="text-end">Rp {{ number_format($product->total_revenue, 0, ',', '.') }}</td>
-                            <td class="text-center">{{ $product->created_at->format('d/m/Y') }}</td>
+                            <td class="text-end">
+                                @if ($product->cash_total > 0)
+                                    Rp {{ number_format($product->cash_total, 0, ',', '.') }}
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
+                            <td class="text-end">
+                                @if ($product->transfer_total > 0)
+                                    Rp {{ number_format($product->transfer_total, 0, ',', '.') }}
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
+                            <td class="text-end">
+                                @if ($product->qris_total > 0)
+                                    Rp {{ number_format($product->qris_total, 0, ',', '.') }}
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
+                            <td class="text-end">
+                                @if ($product->edc_total > 0)
+                                    Rp {{ number_format($product->edc_total, 0, ',', '.') }}
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
+                            <td class="text-end fw-bold">Rp {{ number_format($product->total_revenue, 0, ',', '.') }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center text-muted py-4">Belum ada produk.</td>
+                            <td colspan="12" class="text-center text-muted py-4">Belum ada produk.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -138,7 +186,7 @@
             <div class="col-md-6">
                 <table class="table table-sm mb-0">
                     <tr>
-                        <th width="220">Total Produk Ditambahkan</th>
+                        <th width="220">Total Produk</th>
                         <td>: <strong>{{ $totalProducts }}</strong> produk</td>
                     </tr>
                     <tr>
@@ -150,21 +198,43 @@
             <div class="col-md-6">
                 <table class="table table-sm mb-0">
                     <tr>
-                        <th width="220">Total Terjual{{ $startDate || $endDate ? ' (periode)' : '' }}</th>
+                        <th width="220">Total Terjual (Keseluruhan)</th>
                         <td>: <strong>{{ $totalSold }}</strong> unit</td>
                     </tr>
                     <tr>
-                        <th>Total Pendapatan{{ $startDate || $endDate ? ' (periode)' : '' }}</th>
+                        <th>Total Pendapatan (Keseluruhan)</th>
                         <td>: <strong>Rp {{ number_format($totalRevenue, 0, ',', '.') }}</strong></td>
                     </tr>
                 </table>
             </div>
         </div>
-        @if ($startDate || $endDate)
-            <div class="text-muted small mt-2">
-                * Terjual dan pendapatan dihitung berdasarkan periode filter.
+        <hr>
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-sm mb-0">
+                    <tr>
+                        <th width="220"><i class="bi bi-cash text-success"></i> Tunai</th>
+                        <td>: <strong>Rp {{ number_format($totalCash, 0, ',', '.') }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th><i class="bi bi-bank text-primary"></i> Transfer</th>
+                        <td>: <strong>Rp {{ number_format($totalTransfer, 0, ',', '.') }}</strong></td>
+                    </tr>
+                </table>
             </div>
-        @endif
+            <div class="col-md-6">
+                <table class="table table-sm mb-0">
+                    <tr>
+                        <th width="220"><i class="bi bi-qr-code text-info"></i> QRIS</th>
+                        <td>: <strong>Rp {{ number_format($totalQris, 0, ',', '.') }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th><i class="bi bi-credit-card text-warning"></i> EDC</th>
+                        <td>: <strong>Rp {{ number_format($totalEdc, 0, ',', '.') }}</strong></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
     </div>
 </div>
 

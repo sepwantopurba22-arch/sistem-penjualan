@@ -40,20 +40,24 @@
                 </thead>
                 <tbody>
                     @forelse ($payments as $payment)
-                        @php
-                            if ($payment->transaction) {
-                                $customerName = $payment->transaction->user->name ?? '-';
-                                $productName = $payment->transaction->orders->pluck('product.name')->filter()->implode(', ');
-                                $orderTotal = $payment->transaction->total;
-                            } else {
-                                $customerName = $payment->order->user->name ?? '-';
-                                $productName = $payment->order->product->name ?? '-';
-                                $orderTotal = $payment->order->total;
-                            }
-                        @endphp
+                    @php
+                        if ($payment->transaction) {
+                            $customerUser = $payment->transaction->user;
+                            $customerName = $customerUser->name ?? '-';
+                            $productName = $payment->transaction->orders->pluck('product.name')->filter()->implode(', ');
+                            $orderTotal = $payment->transaction->total;
+                        } else {
+                            $customerUser = $payment->order->user;
+                            $customerName = $customerUser->name ?? '-';
+                            $productName = $payment->order->product->name ?? '-';
+                            $orderTotal = $payment->order->total;
+                        }
+                    @endphp
                         <tr class="{{ $payment->status === 'pending' ? 'table-warning' : '' }}">
                             <td class="text-center">{{ $loop->iteration }}</td>
-                            <td>{{ $customerName }}</td>
+                            <td>
+                                {{ $customerName }}
+                            </td>
                             <td>{{ $productName }}</td>
                             <td class="text-end">Rp {{ number_format($orderTotal, 0, ',', '.') }}</td>
                             <td class="text-end fw-bold">Rp {{ number_format($payment->amount, 0, ',', '.') }}</td>

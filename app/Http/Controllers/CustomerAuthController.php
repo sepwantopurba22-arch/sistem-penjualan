@@ -15,18 +15,18 @@ class CustomerAuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => 'required|email',
+            'username' => 'required',
             'password' => 'required',
         ]);
 
-        if (Auth::attempt($credentials + ['role' => 'customer'], $request->boolean('remember'))) {
+        if (Auth::attempt(['username' => $credentials['username'], 'password' => $credentials['password'], 'role' => 'customer'], $request->boolean('remember'))) {
             $request->session()->regenerate();
             return redirect()->route('customer.dashboard');
         }
 
         return back()
-            ->withErrors(['email' => 'Email atau password salah'])
-            ->onlyInput('email');
+            ->withErrors(['username' => 'Username atau password salah'])
+            ->onlyInput('username');
     }
 
     public function dashboard()

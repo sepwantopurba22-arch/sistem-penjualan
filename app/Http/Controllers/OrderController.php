@@ -5,42 +5,86 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\Transaction;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
     public function index()
     {
-        $products = Product::where('stock', '>', 0)->latest()->get();
+        $products = Product::where('stock', '>', 0)->orderBy('name')->get();
         return view('orders.index', compact('products'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'qty' => 'required|integer|min:1',
+            'items' => 'required|array|min:1',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.qty' => 'required|integer|min:1',
         ]);
 
-        $product = Product::findOrFail($validated['product_id']);
+        DB::beginTransaction();
+        try {
+            $totalHarga = 0;
+            $orderItems = [];
 
-        if ($validated['qty'] > $product->stock) {
-            return back()->withErrors(['qty' => 'Stok tidak mencukupi. Stok tersedia: ' . $product->stock]);
+            foreach ($validated['items'] as $item) {
+                $product = Product::findOrFail($item['product_id']);
+
+                if ($item['qty'] > $product->stock) {
+                    DB::rollBack();
+                    return back()->with('error', "Stok {$product->name} tidak mencukupi. Sisa: {$product->stock}");
+                }
+
+                $subtotal = $product->selling_price * $item['qty'];
+                $totalHarga += $subtotal;
+
+                $orderItems[] = [
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'price' => $product->selling_price,
+                    'qty' => $item['qty'],
+                    'subtotal' => $subtotal,
+                    'distributor_id' => $product->distributor_id,
+                ];
+            }
+
+            $kodeTransaksi = 'ORD-' . now()->format('Ymd') . '-' . strtoupper(substr(uniqid(), -6));
+
+            $transaction = Transaction::create([
+                'user_id' => auth()->id(),
+                'code' => $kodeTransaksi,
+                'total' => $totalHarga,
+                'status' => 'pending',
+                'notes' => 'Pesanan Manual',
+            ]);
+
+            foreach ($orderItems as $detail) {
+                Order::create([
+                    'transaction_id' => $transaction->id,
+                    'user_id' => auth()->id(),
+                    'product_id' => $detail['product_id'],
+                    'product_name' => $detail['product_name'],
+                    'qty' => $detail['qty'],
+                    'price' => $detail['price'],
+                    'total' => $detail['subtotal'],
+                    'status' => 'pending',
+                ]);
+
+                Product::where('id', $detail['product_id'])->decrement('stock', $detail['qty']);
+            }
+
+            DB::commit();
+
+            return redirect()->route('admin.transactions.show', $transaction->id)
+                ->with('success', 'Pesanan manual berhasil dibuat!');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage())->withInput();
         }
-
-        $order = Order::create([
-            'user_id' => auth()->id(),
-            'product_id' => $product->id,
-            'qty' => $validated['qty'],
-            'price' => $product->selling_price,
-            'total' => $product->selling_price * $validated['qty'],
-            'status' => 'confirmed',
-        ]);
-
-        $product->decrement('stock', $validated['qty']);
-
-        return redirect()->route('admin.orders.history')
-            ->with('success', 'Pesanan berhasil dibuat!');
     }
 
     public function history()
@@ -104,10 +148,10 @@ class OrderController extends Controller
 
         $order->load('product');
 
-        return view('orders.payment-qris', compact('order'));
+        return view('orders.payment', compact('order'));
     }
 
-    public function processQris(Request $request, Order $order)
+    public function processPayment(Request $request, Order $order)
     {
         if ($order->status !== 'confirmed') {
             return back()->withErrors(['error' => 'Hanya pesanan yang sudah dikonfirmasi yang dapat dibayar.']);
@@ -118,21 +162,24 @@ class OrderController extends Controller
         }
 
         $validated = $request->validate([
-            'notes' => 'nullable|string|max:500',
+            'payment_method' => 'required|in:qris,cash',
         ]);
 
-        $payment = Payment::create([
+        $paymentData = [
             'order_id' => $order->id,
             'amount' => $order->total,
-            'payment_method' => 'qris',
+            'payment_method' => $validated['payment_method'],
             'status' => 'verified',
-            'notes' => $validated['notes'] ?? null,
             'verified_at' => now(),
             'verified_by' => auth()->id(),
             'created_by' => auth()->id(),
-        ]);
+        ];
+
+        $payment = Payment::create($paymentData);
+
+        $methodLabel = $validated['payment_method'] === 'qris' ? 'QRIS' : 'Tunai';
 
         return redirect()->route('admin.payments.receipt', $payment)
-            ->with('success', 'Pembayaran QRIS berhasil dikonfirmasi.');
+            ->with('success', "Pembayaran {$methodLabel} berhasil dikonfirmasi.");
     }
 }

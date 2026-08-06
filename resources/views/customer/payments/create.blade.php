@@ -19,7 +19,7 @@
                 <table class="table table-bordered mb-0">
                     <tr>
                         <th width="120">Produk</th>
-                        <td>{{ $order->product->name ?? '-' }}</td>
+                        <td>{{ $order->product_name ?? '-' }}</td>
                     </tr>
                     <tr>
                         <th>Jumlah</th>

@@ -39,6 +39,9 @@ class CartController extends Controller
         $product = Product::findOrFail($validated['product_id']);
 
         if ($validated['qty'] > $product->stock) {
+            if ($request->ajax()) {
+                return response()->json(['success' => false, 'message' => 'Stok tidak mencukupi. Stok tersedia: ' . $product->stock]);
+            }
             return back()->withErrors(['qty' => 'Stok tidak mencukupi. Stok tersedia: ' . $product->stock]);
         }
 
@@ -47,6 +50,9 @@ class CartController extends Controller
         if (isset($cart[$product->id])) {
             $newQty = $cart[$product->id]['qty'] + $validated['qty'];
             if ($newQty > $product->stock) {
+                if ($request->ajax()) {
+                    return response()->json(['success' => false, 'message' => 'Total melebihi stok. Sisa stok: ' . $product->stock]);
+                }
                 return back()->withErrors(['qty' => 'Total melebihi stok. Sisa stok: ' . $product->stock]);
             }
             $cart[$product->id]['qty'] = $newQty;
@@ -57,6 +63,16 @@ class CartController extends Controller
         }
 
         session()->put('cart', $cart);
+
+        $totalItems = array_sum(array_column($cart, 'qty'));
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $product->name . ' berhasil ditambahkan ke keranjang.',
+                'total_items' => $totalItems,
+            ]);
+        }
 
         return redirect()->route('customer.cart.index')
             ->with('success', 'Produk berhasil ditambahkan ke keranjang.');
@@ -143,6 +159,7 @@ class CartController extends Controller
                 'user_id' => auth()->id(),
                 'transaction_id' => $transaction->id,
                 'product_id' => $item['product']->id,
+                'product_name' => $item['product']->name,
                 'qty' => $item['qty'],
                 'price' => $item['product']->selling_price,
                 'total' => $item['subtotal'],

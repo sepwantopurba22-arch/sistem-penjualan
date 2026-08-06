@@ -29,10 +29,15 @@ class Payment extends Model
         'bank_edc',
         'merchant_id',
         'approval_code',
+        'qris_code',
+        'qris_expires_at',
+        'paid_at',
     ];
 
     protected $casts = [
         'verified_at' => 'datetime',
+        'qris_expires_at' => 'datetime',
+        'paid_at' => 'datetime',
     ];
 
     public function order()

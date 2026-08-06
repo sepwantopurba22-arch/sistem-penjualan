@@ -44,6 +44,16 @@
             <input type="number" name="stock" class="form-control">
         </div>
 
+        <div class="mb-3">
+            <label>Distributor</label>
+            <select name="distributor_id" class="form-select" required>
+                <option value="">-- Pilih Distributor --</option>
+                @foreach($distributors as $distributor)
+                    <option value="{{ $distributor->id }}">{{ $distributor->name }}</option>
+                @endforeach
+            </select>
+        </div>
+
         <button type="submit" class="btn btn-success">
             Simpan
         </button>

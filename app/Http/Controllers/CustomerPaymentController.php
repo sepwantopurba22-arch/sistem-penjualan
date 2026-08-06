@@ -12,9 +12,13 @@ class CustomerPaymentController extends Controller
 {
     public function index()
     {
-        $payments = Payment::with('order.product')
-            ->whereHas('order', function ($q) {
-                $q->where('user_id', auth()->id());
+        $payments = Payment::with('order.product', 'transaction.orders.product')
+            ->where(function ($q) {
+                $q->whereHas('order', function ($q2) {
+                    $q2->where('user_id', auth()->id());
+                })->orWhereHas('transaction', function ($q2) {
+                    $q2->where('user_id', auth()->id());
+                });
             })
             ->latest()
             ->get();
@@ -22,6 +26,9 @@ class CustomerPaymentController extends Controller
         $canPay = Order::where('user_id', auth()->id())
             ->where('status', 'confirmed')
             ->whereDoesntHave('payment', function ($q) {
+                $q->whereIn('status', ['pending', 'verified']);
+            })
+            ->whereDoesntHave('transaction.payment', function ($q) {
                 $q->whereIn('status', ['pending', 'verified']);
             })
             ->with('product')

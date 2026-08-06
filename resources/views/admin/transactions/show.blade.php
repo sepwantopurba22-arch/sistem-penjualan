@@ -30,7 +30,13 @@
                     </tr>
                     <tr>
                         <th>Pelanggan</th>
-                        <td>{{ $transaction->user->name ?? '-' }}</td>
+                        <td>
+                            @if($transaction->user)
+                                {{ $transaction->user->name }}
+                            @else
+                                -
+                            @endif
+                        </td>
                     </tr>
                     <tr>
                         <th>Tanggal</th>
@@ -158,7 +164,7 @@
                     @foreach ($transaction->orders as $order)
                         <tr>
                             <td class="text-center">{{ $loop->iteration }}</td>
-                            <td>{{ $order->product->name ?? '-' }}</td>
+                            <td>{{ $order->product_name ?? '-' }}</td>
                             <td class="text-center">{{ $order->qty }}</td>
                             <td class="text-end">Rp {{ number_format($order->price, 0, ',', '.') }}</td>
                             <td class="text-end fw-bold">Rp {{ number_format($order->total, 0, ',', '.') }}</td>

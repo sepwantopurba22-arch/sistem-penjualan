@@ -44,7 +44,7 @@
                     @forelse ($orders as $order)
                         <tr>
                             <td class="text-center">{{ $loop->iteration }}</td>
-                            <td>{{ $order->product->name ?? 'Produk dihapus' }}</td>
+                            <td>{{ $order->product_name ?? 'Produk dihapus' }}</td>
                             <td class="text-center">{{ $order->qty }}</td>
                             <td class="text-end">Rp {{ number_format($order->price, 0, ',', '.') }}</td>
                             <td class="text-end fw-bold">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
@@ -65,6 +65,7 @@
                                     </button>
                                 @endif
                             </td>
+                            <td class="text-center">{{ $order->created_at->format('d/m/Y H:i') }}</td>
                             <td class="text-center">
                                 @if ($order->payment && $order->payment->status === 'verified')
                                     <span class="badge bg-success">
@@ -90,7 +91,7 @@
                                 @elseif ($order->status === 'confirmed' && (!$order->payment || $order->payment->status !== 'verified'))
                                     <a href="{{ route('admin.orders.payment', $order) }}"
                                         class="btn btn-sm btn-success">
-                                        <i class="bi bi-qr-code"></i> Bayar QRIS
+                                        <i class="bi bi-credit-card"></i> Bayar
                                     </a>
                                 @elseif ($order->payment && $order->payment->status === 'verified')
                                     <a href="{{ route('admin.payments.receipt', $order->payment) }}"
@@ -116,7 +117,7 @@
                                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                             </div>
                                             <div class="modal-body">
-                                                <p class="mb-2">Pesanan: <strong>{{ $order->product->name ?? '-' }}</strong></p>
+                                                <p class="mb-2">Pesanan: <strong>{{ $order->product_name ?? '-' }}</strong></p>
                                                 <div class="mb-3">
                                                     <label for="notes{{ $order->id }}" class="form-label">Alasan pembatalan <span class="text-danger">*</span></label>
                                                     <textarea name="notes" id="notes{{ $order->id }}" rows="3"
@@ -143,7 +144,7 @@
                                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                         </div>
                                         <div class="modal-body">
-                                            <p class="mb-1">Pesanan: <strong>{{ $order->product->name ?? '-' }}</strong></p>
+                                            <p class="mb-1">Pesanan: <strong>{{ $order->product_name ?? '-' }}</strong></p>
                                             <hr>
                                             <p class="mb-0">{{ $order->notes }}</p>
                                         </div>

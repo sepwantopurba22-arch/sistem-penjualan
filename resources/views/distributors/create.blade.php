@@ -22,4 +22,9 @@
         Simpan
     </button>
 
+<a href="{{ route('admin.distributors.index') }}"
+           class="btn btn-secondary">
+            Kembali
+        </a>
+
 </form>

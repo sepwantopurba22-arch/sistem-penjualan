@@ -47,7 +47,7 @@
     <table>
         <tr><td>No. Transaksi</td><td class="text-right">{{ $transaction->code }}</td></tr>
         <tr><td>Tanggal</td><td class="text-right">{{ $transaction->created_at->format('d/m/Y H:i') }}</td></tr>
-        <tr><td>Kasir</td><td class="text-right">{{ $transaction->user->name }}</td></tr>
+        <tr><td>Kasir</td><td class="text-right">{{ $transaction->user->user_code ?? '' }} {{ $transaction->user->name }}</td></tr>
     </table>
 
     <div class="divider"></div>
@@ -63,7 +63,7 @@
         <tbody>
             @foreach($transaction->orders as $order)
             <tr>
-                <td>{{ $order->product->name ?? '-' }}</td>
+                <td>{{ $order->product_name ?? '-' }}</td>
                 <td class="text-center">{{ $order->qty }}</td>
                 <td class="text-right">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
             </tr>
@@ -98,7 +98,15 @@
             <tr>
                 <td>Metode</td>
                 <td class="text-right">
-                    {{ $transaction->payment->payment_method == 'edc' ? 'EDC' : ($transaction->payment->payment_method == 'cash' ? 'Tunai' : 'Transfer') }}
+                    @if($transaction->payment->payment_method == 'edc')
+                        EDC
+                    @elseif($transaction->payment->payment_method == 'qris')
+                        QRIS
+                    @elseif($transaction->payment->payment_method == 'cash')
+                        Tunai
+                    @else
+                        Transfer
+                    @endif
                 </td>
             </tr>
             @if($transaction->payment && $transaction->payment->payment_method == 'edc')
@@ -111,6 +119,15 @@
             <div>APPROVED</div>
             <div class="code">{{ $transaction->payment->approval_code }}</div>
             <div>Merchant: {{ $transaction->payment->merchant_id }}</div>
+        </div>
+        @elseif($transaction->payment && $transaction->payment->payment_method == 'qris')
+        </table>
+        <div class="approval-box">
+            <div>QRIS PAYMENT</div>
+            <div class="code">{{ $transaction->code }}</div>
+            @if($transaction->payment->paid_at)
+            <div>Dibayar: {{ $transaction->payment->paid_at->format('d/m/Y H:i') }}</div>
+            @endif
         </div>
         @else
         </table>

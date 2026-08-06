@@ -50,6 +50,19 @@
                 value="{{ $product->stock }}">
         </div>
 
+        <div class="mb-3">
+            <label>Distributor</label>
+            <select name="distributor_id" class="form-select" required>
+                <option value="">-- Pilih Distributor --</option>
+                @foreach($distributors as $distributor)
+                    <option value="{{ $distributor->id }}"
+                        {{ $product->distributor_id == $distributor->id ? 'selected' : '' }}>
+                        {{ $distributor->name }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
         <button class="btn btn-success">
             Update
         </button>
