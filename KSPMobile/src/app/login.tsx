@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -86,7 +87,11 @@ export default function LoginScreen() {
             <SafeAreaView edges={['top']}>
               <View style={styles.brandRow}>
                 <View style={styles.logoBadge}>
-                  <Ionicons name="business" size={28} color="#FFFFFF" />
+                  <Image
+                    source={require('../../assets/images/logo.png')}
+                    style={styles.logo}
+                    resizeMode="contain"
+                  />
                 </View>
                 <View style={styles.brandText}>
                   <Text style={styles.brandName}>{APP_INFO.name}</Text>
@@ -173,9 +178,13 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  logo: {
+    width: 36,
+    height: 36,
   },
   brandText: {
     flex: 1,

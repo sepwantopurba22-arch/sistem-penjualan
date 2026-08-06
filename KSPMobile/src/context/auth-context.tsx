@@ -84,8 +84,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setAuthToken(token);
 
-    const { data: userData } = await apiClient.get<ApiResponse<ApiUser>>(API_ENDPOINTS.user);
-    const fetchedUser = userData.data;
+    const { data: userData } = await apiClient.get<ApiResponse<{ user: ApiUser }>>(
+      API_ENDPOINTS.user,
+    );
+    const fetchedUser = userData.data?.user;
+
+    if (!fetchedUser) {
+      throw new Error('Gagal memuat data akun. Silakan coba lagi.');
+    }
 
     if (fetchedUser.role !== 'customer') {
       setAuthToken(null);
