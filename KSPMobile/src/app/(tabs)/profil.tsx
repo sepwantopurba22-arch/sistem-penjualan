@@ -58,15 +58,27 @@ export default function ProfileScreen() {
       <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>LAINNYA</Text>
       <Card style={styles.infoCard}>
         <MenuItem
-          icon="globe-outline"
-          label="Buka Toko Online"
-          onPress={() => router.push('/webview')}
+          icon="receipt-outline"
+          label="Pesanan Saya"
+          onPress={() => router.push('/pesanan')}
+        />
+        <View style={[styles.divider, { backgroundColor: theme.border }]} />
+        <MenuItem
+          icon="cart-outline"
+          label="Keranjang Belanja"
+          onPress={() => router.push('/cart')}
         />
         <View style={[styles.divider, { backgroundColor: theme.border }]} />
         <MenuItem
           icon="cube-outline"
-          label="Lihat Produk"
+          label="Belanja Produk"
           onPress={() => router.push('/produk')}
+        />
+        <View style={[styles.divider, { backgroundColor: theme.border }]} />
+        <MenuItem
+          icon="globe-outline"
+          label="Buka Toko Online"
+          onPress={() => router.push('/webview')}
         />
       </Card>
 

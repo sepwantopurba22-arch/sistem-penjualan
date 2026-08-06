@@ -44,6 +44,7 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
             DistributorSeeder::class,
             ProductSeeder::class,
+            BankAccountSeeder::class,
         ]);
     }
 }

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
 import {
@@ -16,6 +17,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { Screen } from '@/components/screen';
 import { Spacing } from '@/constants/theme';
+import { useCart } from '@/context/cart-context';
 import { useApiData } from '@/hooks/use-api-data';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchProducts } from '@/services/products';
@@ -24,6 +26,8 @@ import { formatRupiah } from '@/utils/format';
 
 export default function ProductsScreen() {
   const theme = useTheme();
+  const router = useRouter();
+  const { count } = useCart();
   const { data: products, loading, refreshing, error, refresh } = useApiData(fetchProducts);
   const [search, setSearch] = useState('');
 
@@ -89,13 +93,34 @@ export default function ProductsScreen() {
           />
         )}
       </View>
+
+      {count > 0 ? (
+        <Pressable
+          onPress={() => router.push('/cart')}
+          style={({ pressed }) => [
+            styles.cartFab,
+            { backgroundColor: theme.primary, shadowColor: '#0F172A' },
+            pressed && styles.pressed,
+          ]}>
+          <Ionicons name="cart" size={24} color="#FFFFFF" />
+          <View style={[styles.cartBadge, { backgroundColor: theme.danger }]}>
+            <Text style={styles.cartBadgeText}>{count > 99 ? '99+' : count}</Text>
+          </View>
+        </Pressable>
+      ) : null}
     </Screen>
   );
 }
 
 function ProductItem({ product }: { product: Product }) {
   const theme = useTheme();
+  const { add } = useCart();
+  const [qty, setQty] = useState(1);
+
   const outOfStock = product.stock <= 0;
+
+  const increase = () => setQty((value) => Math.min(product.stock, value + 1));
+  const decrease = () => setQty((value) => Math.max(1, value - 1));
 
   return (
     <View style={[styles.item, { backgroundColor: theme.card, borderColor: theme.border }]}>
@@ -109,27 +134,70 @@ function ProductItem({ product }: { product: Product }) {
         </Text>
         <Text style={[styles.itemMeta, { color: theme.textSecondary }]} numberOfLines={1}>
           {product.category?.name ?? 'Tanpa kategori'} · {product.unit}
-          {product.barcode ? ` · ${product.barcode}` : ''}
         </Text>
         <Text style={[styles.itemPrice, { color: theme.primary }]}>
           {formatRupiah(product.selling_price)}
         </Text>
-      </View>
-
-      <View
-        style={[
-          styles.stockBadge,
-          { backgroundColor: outOfStock ? theme.dangerLight : theme.successLight },
-        ]}>
         <Text
           style={[
-            styles.stockText,
-            { color: outOfStock ? theme.danger : theme.success },
+            styles.itemStock,
+            { color: outOfStock ? theme.danger : theme.textSecondary },
           ]}>
-          {outOfStock ? 'Habis' : `Stok ${product.stock}`}
+          {outOfStock ? 'Stok habis' : `Stok ${product.stock}`}
         </Text>
       </View>
+
+      {outOfStock ? (
+        <View style={[styles.stockBadge, { backgroundColor: theme.dangerLight }]}>
+          <Text style={[styles.stockText, { color: theme.danger }]}>Habis</Text>
+        </View>
+      ) : (
+        <View style={styles.itemActions}>
+          <View style={[styles.stepper, { borderColor: theme.border }]}>
+            <StepButton icon="remove" disabled={qty <= 1} onPress={decrease} />
+            <Text style={[styles.stepValue, { color: theme.text }]}>{qty}</Text>
+            <StepButton icon="add" disabled={qty >= product.stock} onPress={increase} />
+          </View>
+          <Pressable
+            onPress={() => add(product, qty)}
+            disabled={outOfStock}
+            style={({ pressed }) => [
+              styles.addButton,
+              { backgroundColor: theme.primary },
+              (pressed || outOfStock) && styles.pressed,
+            ]}>
+            <Ionicons name="cart-outline" size={16} color="#FFFFFF" />
+            <Text style={styles.addText}>Tambah</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
+  );
+}
+
+function StepButton({
+  icon,
+  disabled,
+  onPress,
+}: {
+  icon: 'add' | 'remove';
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={6}
+      style={({ pressed }) => [
+        styles.stepButton,
+        { backgroundColor: theme.backgroundElement },
+        (pressed || disabled) && styles.pressed,
+      ]}>
+      <Ionicons name={icon} size={16} color={disabled ? theme.textSecondary : theme.primary} />
+    </Pressable>
   );
 }
 
@@ -157,6 +225,7 @@ const styles = StyleSheet.create({
   listContent: {
     padding: Spacing.three,
     paddingTop: Spacing.two,
+    paddingBottom: Spacing.six,
     gap: Spacing.two,
     flexGrow: 1,
   },
@@ -191,6 +260,46 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginTop: 2,
   },
+  itemStock: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  itemActions: {
+    alignItems: 'flex-end',
+    gap: Spacing.two,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  stepButton: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepValue: {
+    minWidth: 30,
+    textAlign: 'center',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    borderRadius: 12,
+    paddingHorizontal: Spacing.three,
+    height: 36,
+  },
+  addText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
   stockBadge: {
     borderRadius: 20,
     paddingHorizontal: Spacing.two,
@@ -199,5 +308,38 @@ const styles = StyleSheet.create({
   stockText: {
     fontSize: 11,
     fontWeight: '700',
+  },
+  cartFab: {
+    position: 'absolute',
+    right: Spacing.three,
+    bottom: Spacing.four,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  cartBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  cartBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  pressed: {
+    opacity: 0.6,
   },
 });

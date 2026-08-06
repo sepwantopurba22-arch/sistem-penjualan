@@ -3,6 +3,10 @@
 # dependencies
 node_modules/
 
+# editors / ai
+.claude/
+.vscode/
+
 # Expo
 .expo/
 dist/

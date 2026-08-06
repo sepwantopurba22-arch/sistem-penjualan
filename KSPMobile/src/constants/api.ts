@@ -13,6 +13,12 @@ export const API_ENDPOINTS = {
   user: '/api/user',
   products: '/api/products',
   categories: '/api/categories',
+  orders: '/api/orders',
+  cancelOrder: (id: number) => `/api/orders/${id}/cancel`,
+  transactions: '/api/transactions',
+  transaction: (id: number) => `/api/transactions/${id}`,
+  payments: '/api/payments',
+  bankAccounts: '/api/bank-accounts',
 } as const;
 
 export const APP_INFO = {

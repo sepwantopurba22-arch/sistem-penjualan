@@ -34,8 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const session = await loadSession();
         if (mounted && session) {
-          setAuthToken(session.token);
-          setUser(session.user);
+          if (session.user.role === 'customer') {
+            setAuthToken(session.token);
+            setUser(session.user);
+          } else {
+            await clearSession();
+          }
         }
       } finally {
         if (mounted) {
@@ -82,6 +86,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: userData } = await apiClient.get<ApiResponse<ApiUser>>(API_ENDPOINTS.user);
     const fetchedUser = userData.data;
+
+    if (fetchedUser.role !== 'customer') {
+      setAuthToken(null);
+      throw new Error(
+        'Aplikasi ini khusus untuk akun pelanggan (customer). Silakan masuk dengan akun pelanggan.',
+      );
+    }
 
     await saveSession(token, fetchedUser);
     setUser(fetchedUser);

@@ -99,7 +99,7 @@ export default function LoginScreen() {
           <View style={[styles.formCard, { backgroundColor: theme.card }]}>
             <Text style={[styles.welcome, { color: theme.text }]}>Selamat Datang</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Masuk menggunakan akun Anda untuk melanjutkan.
+              Aplikasi khusus pelanggan. Masuk menggunakan akun customer Anda.
             </Text>
 
             {error ? (

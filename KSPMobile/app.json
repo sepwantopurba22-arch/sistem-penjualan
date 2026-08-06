@@ -36,7 +36,14 @@
       ],
       "expo-font",
       "expo-web-browser",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Aplikasi mengakses galeri untuk mengunggah bukti pembayaran.",
+          "cameraPermission": "Aplikasi mengakses kamera untuk mengambil bukti pembayaran."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

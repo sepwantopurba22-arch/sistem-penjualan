@@ -10,40 +10,46 @@ import { Avatar } from '@/components/avatar';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Card } from '@/components/ui/card';
+import { StatusBadge } from '@/components/status-badge';
 import { APP_INFO } from '@/constants/api';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
+import { useCart } from '@/context/cart-context';
 import { useApiData } from '@/hooks/use-api-data';
 import { useTheme } from '@/hooks/use-theme';
-import { fetchCategories, fetchProducts } from '@/services/products';
-import type { Product } from '@/types/api';
-import { ROLE_LABELS, formatRupiah } from '@/utils/format';
+import { fetchOrders, fetchTransactions } from '@/services/customer';
+import { fetchProducts } from '@/services/products';
+import type { Transaction } from '@/types/api';
+import { formatDateTime, formatRupiah } from '@/utils/format';
 
 export default function DashboardScreen() {
   const router = useRouter();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const { count } = useCart();
 
+  const transactions = useApiData(fetchTransactions);
+  const orders = useApiData(fetchOrders);
   const products = useApiData(fetchProducts);
-  const categories = useApiData(fetchCategories);
 
-  const totalStock = useMemo(
-    () => (products.data ?? []).reduce((sum, p) => sum + Number(p.stock || 0), 0),
+  const pendingCount = useMemo(
+    () => (transactions.data ?? []).filter((t) => t.status === 'pending').length,
+    [transactions.data],
+  );
+
+  const availableProducts = useMemo(
+    () => (products.data ?? []).filter((p) => p.stock > 0).length,
     [products.data],
   );
 
-  const recentProducts = useMemo(
-    () =>
-      (products.data ?? [])
-        .slice()
-        .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
-        .slice(0, 5),
-    [products.data],
+  const recentTransactions = useMemo(
+    () => (transactions.data ?? []).slice(0, 5),
+    [transactions.data],
   );
 
   const firstName = user?.name?.split(' ')[0] ?? 'Pengguna';
-  const roleLabel = user ? ROLE_LABELS[user.role] ?? user.role : '';
+  const storeName = user?.store_name || APP_INFO.tagline;
 
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
@@ -57,9 +63,7 @@ export default function DashboardScreen() {
         <View style={styles.headerRow}>
           <View style={styles.headerText}>
             <Text style={styles.greeting}>Halo, {firstName}</Text>
-            <Text style={styles.subGreeting}>
-              {user?.store_name || roleLabel || APP_INFO.tagline}
-            </Text>
+            <Text style={styles.subGreeting}>{storeName}</Text>
           </View>
           <Pressable onPress={() => router.push('/profil')} hitSlop={8}>
             <Avatar name={user?.name ?? ''} size={52} />
@@ -72,62 +76,83 @@ export default function DashboardScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={products.refreshing || categories.refreshing}
+            refreshing={transactions.refreshing || orders.refreshing || products.refreshing}
             onRefresh={() => {
+              transactions.refresh();
+              orders.refresh();
               products.refresh();
-              categories.refresh();
             }}
             tintColor={theme.primary}
           />
         }>
         <View style={styles.statsRow}>
           <StatCard
-            icon="cube-outline"
-            label="Produk"
-            value={(products.data ?? []).length}
-            color={theme.primary}
-            onPress={() => router.push('/produk')}
+            icon="hourglass-outline"
+            label="Menunggu Konfirmasi"
+            value={pendingCount}
+            color={theme.warning}
+            onPress={() => router.push('/pesanan')}
           />
           <StatCard
-            icon="pricetags-outline"
-            label="Kategori"
-            value={(categories.data ?? []).length}
-            color={theme.warning}
+            icon="receipt-outline"
+            label="Total Pesanan"
+            value={(transactions.data ?? []).length}
+            color={theme.primary}
+            onPress={() => router.push('/pesanan')}
           />
-          <StatCard icon="layers-outline" label="Total Stok" value={totalStock} color={theme.success} />
+          <StatCard
+            icon="cube-outline"
+            label="Produk Tersedia"
+            value={availableProducts}
+            color={theme.success}
+            onPress={() => router.push('/produk')}
+          />
         </View>
 
         <View style={styles.quickRow}>
           <QuickActionCard
-            icon="globe-outline"
-            label="Buka Toko Online"
-            onPress={() => router.push('/webview')}
+            icon="cart-outline"
+            label="Keranjang"
+            badge={count}
+            onPress={() => router.push('/cart')}
           />
           <QuickActionCard
             icon="cube-outline"
-            label="Lihat Produk"
+            label="Belanja Sekarang"
             onPress={() => router.push('/produk')}
           />
         </View>
 
         <Card style={styles.recentCard}>
           <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Produk Terbaru</Text>
-            <Pressable onPress={() => router.push('/produk')} hitSlop={8}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Pesanan Terbaru</Text>
+            <Pressable onPress={() => router.push('/pesanan')} hitSlop={8}>
               <Text style={[styles.link, { color: theme.primary }]}>Lihat Semua</Text>
             </Pressable>
           </View>
 
-          {products.loading ? (
+          {transactions.loading ? (
             <ActivityIndicator style={styles.sectionState} color={theme.primary} />
-          ) : products.error ? (
-            <ErrorState message={products.error} onRetry={products.refresh} />
-          ) : recentProducts.length === 0 ? (
-            <EmptyState title="Belum ada produk" subtitle="Data produk akan tampil di sini." />
+          ) : transactions.error ? (
+            <ErrorState message={transactions.error} onRetry={transactions.refresh} />
+          ) : recentTransactions.length === 0 ? (
+            <EmptyState
+              title="Belum ada pesanan"
+              subtitle="Mulai belanja dan buat pesanan pertama Anda."
+            />
           ) : (
             <View style={styles.recentList}>
-              {recentProducts.map((product) => (
-                <RecentProductRow key={product.id} product={product} />
+              {recentTransactions.map((transaction) => (
+                <RecentTransactionRow
+                  key={transaction.id}
+                  transaction={transaction}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/transaksi/[id]/index',
+                      params: { id: String(transaction.id) },
+                    })
+                  }
+                />
               ))}
             </View>
           )}
@@ -170,10 +195,11 @@ function StatCard({ icon, label, value, color, onPress }: StatCardProps) {
 type QuickActionCardProps = {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
+  badge?: number;
   onPress: () => void;
 };
 
-function QuickActionCard({ icon, label, onPress }: QuickActionCardProps) {
+function QuickActionCard({ icon, label, badge, onPress }: QuickActionCardProps) {
   const theme = useTheme();
 
   return (
@@ -186,6 +212,11 @@ function QuickActionCard({ icon, label, onPress }: QuickActionCardProps) {
       ]}>
       <View style={[styles.quickIcon, { backgroundColor: theme.primaryLight }]}>
         <Ionicons name={icon} size={22} color={theme.primary} />
+        {badge ? (
+          <View style={[styles.badge, { backgroundColor: theme.danger }]}>
+            <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
+          </View>
+        ) : null}
       </View>
       <Text style={[styles.quickLabel, { color: theme.text }]}>{label}</Text>
       <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
@@ -193,31 +224,40 @@ function QuickActionCard({ icon, label, onPress }: QuickActionCardProps) {
   );
 }
 
-function RecentProductRow({ product }: { product: Product }) {
+type RecentTransactionRowProps = {
+  transaction: Transaction;
+  onPress: () => void;
+};
+
+function RecentTransactionRow({ transaction, onPress }: RecentTransactionRowProps) {
   const theme = useTheme();
 
   return (
-    <View style={[styles.productRow, { borderBottomColor: theme.border }]}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.productRow,
+        { borderBottomColor: theme.border },
+        pressed && styles.pressed,
+      ]}>
       <View style={[styles.productIcon, { backgroundColor: theme.primaryLight }]}>
-        <Ionicons name="cube-outline" size={20} color={theme.primary} />
+        <Ionicons name="receipt-outline" size={20} color={theme.primary} />
       </View>
       <View style={styles.productBody}>
         <Text style={[styles.productName, { color: theme.text }]} numberOfLines={1}>
-          {product.name}
+          {transaction.code}
         </Text>
         <Text style={[styles.productMeta, { color: theme.textSecondary }]} numberOfLines={1}>
-          {product.category?.name ?? 'Tanpa kategori'} · {product.unit}
+          {formatDateTime(transaction.created_at)}
         </Text>
       </View>
       <View style={styles.productRight}>
-        <Text style={[styles.productPrice, { color: theme.primary }]}>
-          {formatRupiah(product.selling_price)}
+        <Text style={[styles.productPrice, { color: theme.text }]}>
+          {formatRupiah(transaction.total)}
         </Text>
-        <Text style={[styles.productStock, { color: theme.textSecondary }]}>
-          Stok {product.stock}
-        </Text>
+        <StatusBadge status={transaction.status} />
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -306,6 +346,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  badge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+  },
   quickLabel: {
     flex: 1,
     fontSize: 13,
@@ -360,14 +416,11 @@ const styles = StyleSheet.create({
   },
   productRight: {
     alignItems: 'flex-end',
-    gap: 2,
+    gap: 4,
   },
   productPrice: {
     fontSize: 14,
     fontWeight: '800',
-  },
-  productStock: {
-    fontSize: 12,
   },
   pressed: {
     opacity: 0.7,
